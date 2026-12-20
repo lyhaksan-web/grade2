@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#08121f" />
+  <title>វត្តមានថ្នាក់ទី២ | Grade 2 Attendance Dashboard</title>
+
+  <!-- Khmer & Latin Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Export Libraries (PDF & PNG) -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Ambient Background Glow Orbs -->
+  <div class="bg-orb orb-1" aria-hidden="true"></div>
+  <div class="bg-orb orb-2" aria-hidden="true"></div>
+  <div class="bg-orb orb-3" aria-hidden="true"></div>
+
+  <!-- ================= LOCK SCREEN ================= -->
+  <div id="lockScreen" class="lock-screen" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+    <div class="lock-topbar">
+      <div class="lang-switch" role="group" aria-label="Language switch">
+        <button type="button" class="lang-btn" data-lang="km">ខ្មែរ</button>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+      </div>
+    </div>
+
+    <div class="lock-card glass-panel">
+      <div class="lock-icon-wrap">
+        <svg class="icon-xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2.5"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          <circle cx="12" cy="16.5" r="1.2" fill="currentColor"></circle>
+        </svg>
+      </div>
+      <h1 id="lockTitle" data-i18n="lockTitle">ប្រព័ន្ធស្រង់អវត្តមានថ្នាក់ទី២</h1>
+      <p class="lock-subtitle" data-i18n="lockSubtitle">សូមបញ្ចូលលេខកូដសម្ងាត់ដើម្បីចូលប្រើប្រាស់</p>
+
+      <form id="lockForm" autocomplete="off">
+        <div class="input-with-action">
+          <input
+            type="password"
+            id="lockPasswordInput"
+            class="glass-input lock-input"
+            inputmode="text"
+            placeholder="បញ្ចូលលេខកូដសម្ងាត់..."
+            data-i18n-placeholder="lockPlaceholder"
+            required
+          />
+          <button type="button" id="toggleLockPwBtn" class="input-eye-btn" aria-label="Toggle password visibility">
+            <svg class="icon-md eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <svg class="icon-md eye-closed hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"></path>
+              <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"></path>
+              <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"></path>
+              <path d="m2 2 20 20"></path>
+            </svg>
+          </button>
+        </div>
+
+        <p id="lockError" class="lock-error hidden" role="alert"></p>
+
+        <button type="submit" class="btn btn-emerald btn-block lock-submit">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
+          </svg>
+          <span data-i18n="unlockBtn">ដោះសោចូលប្រើ</span>
+        </button>
+      </form>
+
+      <p class="lock-footnote" data-i18n="lockFootnote">ទិន្នន័យរក្សាទុកដោយផ្ទាល់លើឧបករណ៍របស់អ្នក</p>
+    </div>
+  </div>
+
+  <!-- ================= APP SHELL ================= -->
+  <div id="appShell" class="app-shell hidden">
+    <!-- Mobile / Tablet Drawer Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="sidebar glass-panel" aria-label="Primary navigation">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 10 12 5 2 10l10 5 10-5Z"></path>
+              <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <div class="brand-title" data-i18n="brandTitle">វត្តមានថ្នាក់ទី២</div>
+            <div id="sideClassSubtitle" class="brand-sub">ថ្នាក់ទី២ «ក» • បន្ទប់ ១០២</div>
+          </div>
+          <button type="button" id="closeSidebarBtn" class="icon-btn close-drawer-btn" aria-label="Close menu">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Editable Teacher Profile Card -->
+        <button type="button" id="teacherProfileCard" class="teacher-card" data-action="edit-profile">
+          <div class="teacher-avatar-wrap">
+            <img id="sideTeacherAvatar" class="teacher-avatar hidden" alt="Teacher profile" />
+            <div id="sideTeacherAvatarFallback" class="teacher-avatar-fallback" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="8" r="4"></circle>
+                <path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6"></path>
+              </svg>
+            </div>
+          </div>
+          <div class="teacher-meta">
+            <div class="teacher-name-row">
+              <span id="sideTeacherName" class="teacher-name">លោកគ្រូ ថ្នាក់ទី២</span>
+            </div>
+            <div id="sideTeacherRole" class="teacher-role">គ្រូបន្ទុកថ្នាក់ទី២</div>
+            <div class="teacher-edit-hint">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+              </svg>
+              <span data-i18n="editProfile">កែប្រវត្តិរូប</span>
+            </div>
+          </div>
+        </button>
+
+        <!-- Sidebar Navigation -->
+        <nav class="side-nav">
+          <button type="button" class="nav-item active" data-view="dashboard">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
+            <span data-i18n="navDashboard">ផ្ទាំងគ្រប់គ្រង</span>
+          </button>
+
+          <button type="button" class="nav-item" data-view="attendance">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+              <path d="M16 2v4"></path>
+              <path d="M8 2v4"></path>
+              <path d="M3 10h18"></path>
+              <path d="m9 16 2 2 4-4"></path>
+            </svg>
+            <span data-i18n="navAttendance">ស្រង់អវត្តមាន</span>
+          </button>
+
+          <button type="button" class="nav-item" data-view="students">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span data-i18n="navStudents">បញ្ជីសិស្ស</span>
+          </button>
+
+          <button type="button" class="nav-item" data-view="export">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span data-i18n="navExport">ទាញយកឯកសារ</span>
+          </button>
+        </nav>
+
+        <!-- Active Shift Toggle Pill -->
+        <button type="button" id="sideShiftBadge" class="shift-pill" title="Switch Shift">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polyline points="12 7 12 12 15.5 14"></polyline>
+          </svg>
+          <span id="sideShiftText">វេនព្រឹក • 07:30 AM</span>
+        </button>
+      </div>
+
+      <div class="sidebar-bottom">
+        <button type="button" class="nav-item" data-view="settings">
+          <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path>
+          </svg>
+          <span data-i18n="navSettings">ការកំណត់</span>
+        </button>
+
+        <button type="button" id="lockBtn" class="nav-item nav-lock">
+          <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span data-i18n="navLock">ចាក់សោអេក្រង់</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <main class="main-wrap">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="menuBtn" class="icon-btn menu-btn" aria-label="Open menu">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <div class="page-heading">
+            <h1 id="pageTitle" class="page-title">ផ្ទាំងគ្រប់គ្រងវត្តមានថ្នាក់ទី២</h1>
+            <p id="pageSubtitle" class="page-subtitle"></p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="search-box topbar-search">
+            <svg class="icon-sm search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <input
+              type="search"
+              id="globalSearchInput"
+              class="glass-input search-input"
+              placeholder="ស្វែងរកឈ្មោះ លេខរៀង ឬលេខទូរស័ព្ទ..."
+              data-i18n-placeholder="searchPlaceholder"
+            />
+          </div>
+
+          <div class="lang-switch" role="group" aria-label="Language switch">
+            <button type="button" class="lang-btn" data-lang="km">ខ្មែរ</button>
+            <button type="button" class="lang-btn" data-lang="en">EN</button>
+          </div>
+
+          <button type="button" id="topAddStudentBtn" class="btn btn-emerald add-student-top" data-action="add-student">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 5v14"></path>
+              <path d="M5 12h14"></path>
+            </svg>
+            <span class="btn-label-text" data-i18n="addStudent">បន្ថែមសិស្ស</span>
+          </button>
+
+          <button type="button" id="topLockBtn" class="icon-btn mobile-lock-btn" title="Lock" aria-label="Lock app">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Mobile Search Row -->
+      <div class="mobile-search-row">
+        <div class="search-box">
+          <svg class="icon-sm search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input
+            type="search"
+            id="mobileSearchInput"
+            class="glass-input search-input"
+            placeholder="ស្វែងរកឈ្មោះ លេខរៀង ឬលេខទូរស័ព្ទ..."
+            data-i18n-placeholder="searchPlaceholder"
+          />
+        </div>
+        <button type="button" class="btn btn-emerald mobile-add-btn" data-action="add-student" aria-label="Add student">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14"></path>
+            <path d="M5 12h14"></path>
+          </svg>
+          <span data-i18n="addShort">បន្ថែម</span>
+        </button>
+      </div>
+
+      <!-- ======== VIEW: DASHBOARD ======== -->
+      <section id="view-dashboard" class="view-section active">
+        <!-- 4 KPI Glass Cards -->
+        <div class="kpi-grid">
+          <article class="kpi-card kpi-total glass-panel">
+            <div class="kpi-head">
+              <div class="kpi-label-group">
+                <span class="kpi-icon icon-cyan">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                  </svg>
+                </span>
+                <span class="kpi-title" data-i18n="kpiTotal">សរុបសិស្ស</span>
+              </div>
+              <span id="kpiGenderBadge" class="kpi-pill pill-cyan">ប្រុស 0 • ស្រី 0</span>
+            </div>
+            <div id="kpiTotalValue" class="kpi-value">0</div>
+            <div class="kpi-sub" data-i18n="kpiTotalSub">សិស្សបានចុះឈ្មោះសរុប</div>
+          </article>
+
+          <article class="kpi-card kpi-present glass-panel">
+            <div class="kpi-head">
+              <div class="kpi-label-group">
+                <span class="kpi-icon icon-emerald">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                  </svg>
+                </span>
+                <span class="kpi-title" data-i18n="kpiPresent">វត្តមាន</span>
+              </div>
+              <span id="kpiLateBadge" class="kpi-pill pill-emerald">មកយឺត 0</span>
+            </div>
+            <div id="kpiPresentValue" class="kpi-value">0</div>
+            <div class="kpi-sub" data-i18n="kpiPresentSub">សិស្សបានមករៀនថ្ងៃនេះ</div>
+          </article>
+
+          <article class="kpi-card kpi-absent glass-panel">
+            <div class="kpi-head">
+              <div class="kpi-label-group">
+                <span class="kpi-icon icon-red">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                  </svg>
+                </span>
+                <span class="kpi-title" data-i18n="kpiAbsent">អវត្តមាន</span>
+              </div>
+              <span id="kpiPermissionBadge" class="kpi-pill pill-red">មានច្បាប់ 0</span>
+            </div>
+            <div id="kpiAbsentValue" class="kpi-value">0</div>
+            <div class="kpi-sub" data-i18n="kpiAbsentSub">សិស្សមិនបានមក (រួមមានច្បាប់)</div>
+          </article>
+
+          <article class="kpi-card kpi-rate glass-panel">
+            <div class="rate-card-inner">
+              <div class="donut-wrap">
+                <svg class="donut-svg" viewBox="0 0 100 100" aria-hidden="true">
+                  <circle class="donut-track" cx="50" cy="50" r="40"></circle>
+                  <circle id="kpiRateRing" class="donut-progress" cx="50" cy="50" r="40"></circle>
+                </svg>
+                <span id="kpiRatePercent" class="donut-text">0%</span>
+              </div>
+              <div class="rate-info">
+                <div class="kpi-title" data-i18n="kpiRate">អត្រាវត្តមាន</div>
+                <div id="kpiRateFraction" class="rate-fraction">0 / 0</div>
+                <div class="kpi-sub" data-i18n="kpiRateSub">ភាគរយសិស្សមករៀន</div>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Attendance Table Panel (Centerpiece) -->
+        <div class="panel-card glass-panel">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <h2 class="panel-title" data-i18n="todayListTitle">បញ្ជីវត្តមានប្រចាំថ្ងៃ</h2>
+              <span id="dashInlineStats" class="inline-stats"></span>
+            </div>
+
+            <div class="panel-controls">
+              <select id="dashStatusFilter" class="glass-select" aria-label="Filter by status">
+                <option value="all" data-i18n="filterAll">ស្ថានភាពទាំងអស់</option>
+                <option value="present" data-i18n="statusPresent">វត្តមាន</option>
+                <option value="absent" data-i18n="statusAbsent">អវត្តមាន</option>
+                <option value="permission" data-i18n="statusPermission">មានច្បាប់</option>
+                <option value="late" data-i18n="statusLate">មកយឺត</option>
+              </select>
+
+              <select id="dashGenderFilter" class="glass-select" aria-label="Filter by gender">
+                <option value="all" data-i18n="genderAll">ភេទទាំងអស់</option>
+                <option value="male" data-i18n="genderMale">ប្រុស</option>
+                <option value="female" data-i18n="genderFemale">ស្រី</option>
+              </select>
+
+              <label class="date-chip" title="Select date">
+                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                  <path d="M16 2v4"></path>
+                  <path d="M8 2v4"></path>
+                  <path d="M3 10h18"></path>
+                </svg>
+                <input type="date" id="dashDateInput" class="date-native" />
+              </label>
+
+              <button type="button" id="dashMarkAllBtn" class="btn btn-soft-emerald btn-sm" title="Mark all present">
+                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <span data-i18n="markAllShort">មកទាំងអស់</span>
+              </button>
+
+              <!-- Export File Dropdown (Matches chosen mockup) -->
+              <div class="export-dropdown-wrap" id="exportDropdownWrap">
+                <button type="button" id="exportDropdownBtn" class="btn btn-glass btn-sm" aria-expanded="false" aria-haspopup="menu">
+                  <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  <span data-i18n="exportFileBtn">ទាញយកឯកសារ</span>
+                  <svg class="icon-xs chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+
+                <div id="exportDropdownMenu" class="export-menu glass-panel hidden" role="menu">
+                  <div class="export-menu-title" data-i18n="exportMenuTitle">ទាញយករបាយការណ៍វត្តមាន</div>
+                  <button type="button" class="export-menu-item" data-export="pdf" role="menuitem">
+                    <span class="exp-badge exp-pdf">PDF</span>
+                    <span data-i18n="exportPdf">ឯកសារ PDF (.pdf)</span>
+                  </button>
+                  <button type="button" class="export-menu-item" data-export="png" role="menuitem">
+                    <span class="exp-badge exp-png">PNG</span>
+                    <span data-i18n="exportPng">រូបភាព PNG (.png)</span>
+                  </button>
+                  <button type="button" class="export-menu-item" data-export="doc" role="menuitem">
+                    <span class="exp-badge exp-doc">DOC</span>
+                    <span data-i18n="exportDoc">ឯកសារ Word (.doc)</span>
+                  </button>
+                  <button type="button" class="export-menu-item" data-export="csv" role="menuitem">
+                    <span class="exp-badge exp-csv">CSV</span>
+                    <span data-i18n="exportCsv">តារាង Excel (.csv)</span>
+                  </button>
+                  <button type="button" class="export-menu-item" data-export="print" role="menuitem">
+                    <span class="exp-badge exp-print">PRN</span>
+                    <span data-i18n="exportPrint">បោះពុម្ព / Print PDF</span>
+                  </button>
+                  <div class="export-menu-meta">
+                    <div id="dropdownExportDate"></div>
+                    <div id="dropdownExportFilename" class="mono-dim"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table responsive-cards" id="dashTable">
+              <thead>
+                <tr>
+                  <th data-i18n="colRoll">លេខរៀង</th>
+                  <th data-i18n="colStudent">ឈ្មោះសិស្ស</th>
+                  <th data-i18n="colGender">ភេទ</th>
+                  <th data-i18n="colCheckin">ម៉ោងចូល</th>
+                  <th data-i18n="colStatus">ស្ថានភាព</th>
+                  <th data-i18n="colPhone">ទូរស័ព្ទអាណាព្យាបាល</th>
+                  <th class="text-right" data-i18n="colActions">សកម្មភាព</th>
+                </tr>
+              </thead>
+              <tbody id="dashTableBody"></tbody>
+            </table>
+          </div>
+
+          <div id="dashPagination" class="pagination-bar"></div>
+        </div>
+
+        <!-- Weekly Trend Chart Card -->
+        <div class="panel-card glass-panel weekly-card">
+          <div class="panel-header compact">
+            <div class="panel-title-wrap">
+              <h3 class="panel-title" data-i18n="weeklyTrendTitle">ទិដ្ឋភាពវត្តមាន ៧ ថ្ងៃចុងក្រោយ</h3>
+              <span id="weeklyShiftTag" class="kpi-pill pill-cyan"></span>
+            </div>
+            <div class="shift-segment" role="group" aria-label="Shift switch">
+              <button type="button" class="seg-btn" data-shift="morning" data-i18n="shiftMorning">វេនព្រឹក</button>
+              <button type="button" class="seg-btn" data-shift="afternoon" data-i18n="shiftAfternoon">វេនរសៀល</button>
+            </div>
+          </div>
+          <div id="weeklyChart" class="weekly-chart" aria-label="Weekly attendance chart"></div>
+        </div>
+      </section>
+
+      <!-- ======== VIEW: ATTENDANCE (Dedicated Roll Call) ======== -->
+      <section id="view-attendance" class="view-section">
+        <div class="panel-card glass-panel">
+          <div class="panel-header">
+            <div class="rollcall-nav">
+              <button type="button" id="attPrevDayBtn" class="icon-btn" aria-label="Previous day">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+              </button>
+              <label class="date-chip date-chip-lg">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                  <path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h18"></path>
+                </svg>
+                <input type="date" id="attDateInput" class="date-native" />
+              </label>
+              <button type="button" id="attNextDayBtn" class="icon-btn" aria-label="Next day">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </button>
+              <button type="button" id="attTodayBtn" class="btn btn-glass btn-sm" data-i18n="todayBtn">ថ្ងៃនេះ</button>
+            </div>
+
+            <div class="panel-controls">
+              <div class="shift-segment" role="group">
+                <button type="button" class="seg-btn" data-shift="morning" data-i18n="shiftMorning">វេនព្រឹក</button>
+                <button type="button" class="seg-btn" data-shift="afternoon" data-i18n="shiftAfternoon">វេនរសៀល</button>
+              </div>
+              <button type="button" id="attMarkAllBtn" class="btn btn-emerald btn-sm">
+                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span data-i18n="markAllPresent">វត្តមានទាំងអស់</span>
+              </button>
+              <button type="button" id="attClearDayBtn" class="btn btn-soft-red btn-sm" data-i18n="clearDayBtn">សម្អាតថ្ងៃនេះ</button>
+            </div>
+          </div>
+
+          <div id="attSummaryStrip" class="summary-strip"></div>
+
+          <div class="table-wrap">
+            <table class="data-table responsive-cards attendance-table">
+              <thead>
+                <tr>
+                  <th data-i18n="colRoll">លេខរៀង</th>
+                  <th data-i18n="colStudent">ឈ្មោះសិស្ស</th>
+                  <th data-i18n="colGender">ភេទ</th>
+                  <th data-i18n="colStatusSelect">ជ្រើសស្ថានភាព</th>
+                  <th data-i18n="colCheckin">ម៉ោងចូល</th>
+                  <th data-i18n="colNote">កំណត់ចំណាំ</th>
+                </tr>
+              </thead>
+              <tbody id="attTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======== VIEW: STUDENTS LIST ======== -->
+      <section id="view-students" class="view-section">
+        <div class="panel-card glass-panel">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <h2 class="panel-title" data-i18n="studentsTitle">បញ្ជីឈ្មោះសិស្សទាំងអស់</h2>
+              <span id="studentCountBadge" class="kpi-pill pill-cyan">0</span>
+            </div>
+            <div class="panel-controls">
+              <select id="stuGenderFilter" class="glass-select" aria-label="Filter by gender">
+                <option value="all" data-i18n="genderAll">ភេទទាំងអស់</option>
+                <option value="male" data-i18n="genderMale">ប្រុស</option>
+                <option value="female" data-i18n="genderFemale">ស្រី</option>
+              </select>
+              <select id="stuSortSelect" class="glass-select" aria-label="Sort students">
+                <option value="roll" data-i18n="sortRoll">តម្រៀបតាមលេខរៀង</option>
+                <option value="name" data-i18n="sortName">តម្រៀបតាមឈ្មោះ</option>
+                <option value="absent" data-i18n="sortAbsent">អវត្តមានច្រើនជាងគេ</option>
+                <option value="stars" data-i18n="sortStars">ផ្កាយច្រើនជាងគេ</option>
+              </select>
+              <label class="date-chip" title="Summary month">
+                <input type="month" id="stuMonthInput" class="date-native" />
+              </label>
+              <button type="button" class="btn btn-emerald btn-sm" data-action="add-student">
+                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+                <span data-i18n="addStudent">បន្ថែមសិស្ស</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table responsive-cards">
+              <thead>
+                <tr>
+                  <th data-i18n="colRoll">លេខរៀង</th>
+                  <th data-i18n="colStudent">ឈ្មោះសិស្ស</th>
+                  <th data-i18n="colGender">ភេទ</th>
+                  <th data-i18n="colPhone">ទូរស័ព្ទអាណាព្យាបាល</th>
+                  <th data-i18n="colMonthSummary">សង្ខេបប្រចាំខែ</th>
+                  <th data-i18n="colStars">ផ្កាយលើកទឹកចិត្ត</th>
+                  <th class="text-right" data-i18n="colActions">សកម្មភាព</th>
+                </tr>
+              </thead>
+              <tbody id="stuTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======== VIEW: EXPORT & REPORTS ======== -->
+      <section id="view-export" class="view-section">
+        <div class="panel-card glass-panel export-controls-card">
+          <div class="export-config-grid">
+            <div class="form-group">
+              <label class="form-label" data-i18n="exportTypeLabel">ប្រភេទរបាយការណ៍</label>
+              <div class="shift-segment full-width">
+                <button type="button" class="seg-btn active" data-report-type="daily" data-i18n="reportDaily">ប្រចាំថ្ងៃ</button>
+                <button type="button" class="seg-btn" data-report-type="monthly" data-i18n="reportMonthly">សរុបប្រចាំខែ</button>
+              </div>
+            </div>
+
+            <div class="form-group" id="exportDateGroup">
+              <label class="form-label" for="exportDateInput" data-i18n="exportSelectDate">ជ្រើសថ្ងៃ-ខែ-ឆ្នាំ</label>
+              <input type="date" id="exportDateInput" class="glass-input" />
+            </div>
+
+            <div class="form-group hidden" id="exportMonthGroup">
+              <label class="form-label" for="exportMonthInput" data-i18n="exportSelectMonth">ជ្រើសខែ-ឆ្នាំ</label>
+              <input type="month" id="exportMonthInput" class="glass-input" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" data-i18n="exportShiftLabel">វេនសិក្សា</label>
+              <select id="exportShiftSelect" class="glass-select full-width">
+                <option value="morning" data-i18n="shiftMorning">វេនព្រឹក</option>
+                <option value="afternoon" data-i18n="shiftAfternoon">វេនរសៀល</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="export-meta-bar">
+            <span id="exportMetaDateBadge" class="kpi-pill pill-cyan"></span>
+            <span id="exportMetaFilename" class="mono-pill"></span>
+          </div>
+
+          <div class="export-buttons-grid">
+            <button type="button" class="btn export-action-btn btn-exp-pdf" data-export="pdf">
+              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M9 15h6"></path><path d="M9 11h6"></path></svg>
+              <span>PDF (.pdf)</span>
+            </button>
+            <button type="button" class="btn export-action-btn btn-exp-png" data-export="png">
+              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+              <span>PNG (.png)</span>
+            </button>
+            <button type="button" class="btn export-action-btn btn-exp-doc" data-export="doc">
+              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg>
+              <span>Word (.doc)</span>
+            </button>
+            <button type="button" class="btn export-action-btn btn-exp-csv" data-export="csv">
+              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+              <span>Excel (.csv)</span>
+            </button>
+            <button type="button" class="btn export-action-btn btn-exp-print" data-export="print">
+              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+              <span data-i18n="printShort">បោះពុម្ព</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="preview-scroll-shell glass-panel">
+          <div class="preview-header-label" data-i18n="previewLabel">ទម្រង់មើលជាមុន (Live Preview)</div>
+          <div class="preview-scroll-inner">
+            <div id="exportPreviewContainer" class="report-sheet-mount"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======== VIEW: SETTINGS ======== -->
+      <section id="view-settings" class="view-section">
+        <div class="settings-grid">
+          <!-- Teacher & Class Info -->
+          <div class="panel-card glass-panel">
+            <h2 class="panel-title" data-i18n="settingsProfileTitle">ព័ត៌មានគ្រូ និងថ្នាក់រៀន</h2>
+            <p class="card-desc" data-i18n="settingsProfileDesc">ព័ត៌មានទាំងនេះនឹងបង្ហាញលើផ្ទាំងគ្រប់គ្រង និងឯកសារ Export ទាំងអស់។</p>
+            <div class="settings-avatar-row">
+              <div class="settings-avatar-preview">
+                <img id="setTeacherAvatar" class="teacher-avatar hidden" alt="Teacher avatar preview" />
+                <div id="setTeacherAvatarFallback" class="teacher-avatar-fallback lg">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6"></path></svg>
+                </div>
+              </div>
+              <div class="settings-avatar-actions">
+                <label class="btn btn-glass btn-sm file-label">
+                  <span data-i18n="uploadPhoto">ជ្រើសរូបភាព</span>
+                  <input type="file" id="setAvatarInput" accept="image/*" hidden />
+                </label>
+                <button type="button" id="setRemoveAvatarBtn" class="btn btn-soft-red btn-sm" data-i18n="removePhoto">លុបរូបភាព</button>
+              </div>
+            </div>
+
+            <form id="settingsProfileForm" class="stack-form">
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label class="form-label" for="setTeacherName" data-i18n="labelTeacherName">ឈ្មោះគ្រូបន្ទុកថ្នាក់</label>
+                  <input type="text" id="setTeacherName" class="glass-input" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="setTeacherRole" data-i18n="labelTeacherRole">តួនាទី</label>
+                  <input type="text" id="setTeacherRole" class="glass-input" />
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label class="form-label" for="setSchoolName" data-i18n="labelSchoolName">ឈ្មោះសាលារៀន</label>
+                  <input type="text" id="setSchoolName" class="glass-input" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="setClassRoom" data-i18n="labelClassRoom">ថ្នាក់ និងបន្ទប់</label>
+                  <input type="text" id="setClassRoom" class="glass-input" />
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label class="form-label" for="setTerm" data-i18n="labelTerm">ឆ្នាំសិក្សា / ឆមាស</label>
+                  <input type="text" id="setTerm" class="glass-input" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="setMorningLabel" data-i18n="labelMorningTime">ម៉ោងវេនព្រឹក / រសៀល</label>
+                  <div class="form-row-2 tight">
+                    <input type="text" id="setMorningLabel" class="glass-input" placeholder="07:30 AM" />
+                    <input type="text" id="setAfternoonLabel" class="glass-input" placeholder="01:00 PM" />
+                  </div>
+                </div>
+              </div>
+              <div>
+                <button type="submit" class="btn btn-emerald" data-i18n="saveProfile">រក្សាទុកព័ត៌មាន</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Security & Password -->
+          <div class="panel-card glass-panel">
+            <h2 class="panel-title" data-i18n="settingsSecurityTitle">សុវត្ថិភាព និងលេខកូដសម្ងាត់</h2>
+            <p class="card-desc" data-i18n="settingsSecurityDesc">អ្នកអាចប្ដូរលេខកូដសម្ងាត់ចូលប្រើប្រាស់បានគ្រប់ពេល។</p>
+            <form id="changePasswordForm" class="stack-form">
+              <div class="form-group">
+                <label class="form-label" for="pwCurrent" data-i18n="pwCurrentLabel">លេខកូដបច្ចុប្បន្ន</label>
+                <input type="password" id="pwCurrent" class="glass-input" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="pwNew" data-i18n="pwNewLabel">លេខកូដថ្មី (យ៉ាងតិច 4 តួ)</label>
+                <input type="password" id="pwNew" class="glass-input" minlength="4" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="pwConfirm" data-i18n="pwConfirmLabel">បញ្ជាក់លេខកូដថ្មី</label>
+                <input type="password" id="pwConfirm" class="glass-input" minlength="4" required />
+              </div>
+              <div class="btn-row">
+                <button type="submit" class="btn btn-emerald" data-i18n="updatePasswordBtn">ប្ដូរលេខកូដសម្ងាត់</button>
+                <button type="button" id="setLockNowBtn" class="btn btn-glass" data-i18n="lockNowBtn">ចាក់សោឥឡូវ</button>
+              </div>
+            </form>
+            <div class="security-note" data-i18n="securityNote"></div>
+          </div>
+
+          <!-- Data Backup & Reset -->
+          <div class="panel-card glass-panel span-full">
+            <h2 class="panel-title" data-i18n="settingsDataTitle">ការរក្សាទុកទិន្នន័យ (Backup & Restore)</h2>
+            <p class="card-desc" data-i18n="settingsDataDesc">ទិន្នន័យរក្សាទុកលើឧបករណ៍នេះ។ សូមទាញយក Backup (.json) ទុកជាប្រចាំដើម្បីការពារការបាត់បង់ពេលលុប Cache ឬប្ដូរទូរស័ព្ទ។</p>
+            <div class="data-actions-row">
+              <button type="button" id="backupJsonBtn" class="btn btn-emerald">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                <span data-i18n="backupBtn">ទាញយក Backup (.json)</span>
+              </button>
+              <label class="btn btn-glass file-label">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                <span data-i18n="restoreBtn">បញ្ចូល Backup វិញ (.json)</span>
+                <input type="file" id="restoreJsonInput" accept="application/json,.json" hidden />
+              </label>
+              <button type="button" id="loadDemoBtn" class="btn btn-glass" data-i18n="loadDemoBtn">ដាក់ទិន្នន័យគំរូ</button>
+              <button type="button" id="clearStudentsBtn" class="btn btn-soft-red" data-i18n="clearAllDataBtn">លុបបញ្ជីសិស្សទាំងអស់</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav id="mobileBottomNav" class="mobile-bottom-nav glass-panel" aria-label="Mobile navigation">
+      <button type="button" class="mnav-btn active" data-view="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+        <span data-i18n="mnavDash">ទំព័រដើម</span>
+      </button>
+      <button type="button" class="mnav-btn" data-view="attendance">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h18"></path><path d="m9 16 2 2 4-4"></path></svg>
+        <span data-i18n="mnavAtt">អវត្តមាន</span>
+      </button>
+      <button type="button" class="mnav-btn" data-view="students">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path></svg>
+        <span data-i18n="mnavStu">សិស្ស</span>
+      </button>
+      <button type="button" class="mnav-btn" data-view="export">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        <span data-i18n="mnavExp">Export</span>
+      </button>
+      <button type="button" class="mnav-btn" data-view="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9"></path></svg>
+        <span data-i18n="mnavSet">កំណត់</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ================= MODALS ================= -->
+  <!-- Add / Edit Student Modal -->
+  <div id="studentModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="studentModalTitle">
+    <div class="modal-card glass-panel">
+      <div class="modal-head">
+        <h3 id="studentModalTitle">បន្ថែមសិស្សថ្មី</h3>
+        <button type="button" class="icon-btn" data-close-modal="studentModal" aria-label="Close">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
+      </div>
+      <form id="studentForm" class="stack-form">
+        <input type="hidden" id="stuEditId" />
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="stuRoll" data-i18n="labelRoll">លេខរៀង (#)</label>
+            <input type="number" id="stuRoll" class="glass-input" min="1" max="999" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" data-i18n="colGender">ភេទ</label>
+            <div class="gender-picker">
+              <label class="gender-opt">
+                <input type="radio" name="stuGender" value="male" checked />
+                <span data-i18n="genderMale">ប្រុស</span>
+              </label>
+              <label class="gender-opt">
+                <input type="radio" name="stuGender" value="female" />
+                <span data-i18n="genderFemale">ស្រី</span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="stuName" data-i18n="labelFullName">ឈ្មោះពេញរបស់សិស្ស</label>
+          <input type="text" id="stuName" class="glass-input" placeholder="ឧ. សុខ ដារ៉ា" data-i18n-placeholder="studentNamePlaceholder" required />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="stuPhone" data-i18n="colPhone">ទូរស័ព្ទអាណាព្យាបាល</label>
+            <input type="tel" id="stuPhone" class="glass-input" placeholder="012 345 678" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="stuStars" data-i18n="colStars">ផ្កាយលើកទឹកចិត្ត</label>
+            <input type="number" id="stuStars" class="glass-input" min="0" max="999" value="0" />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-glass" data-close-modal="studentModal" data-i18n="cancelBtn">បោះបង់</button>
+          <button type="submit" class="btn btn-emerald" id="studentSubmitBtn" data-i18n="saveBtn">រក្សាទុក</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Teacher Profile Modal -->
+  <div id="profileModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="modal-card glass-panel">
+      <div class="modal-head">
+        <h3 id="profileModalTitle" data-i18n="editProfileTitle">កែប្រែប្រវត្តិរូបគ្រូបង្រៀន</h3>
+        <button type="button" class="icon-btn" data-close-modal="profileModal" aria-label="Close">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
+      </div>
+      <form id="profileModalForm" class="stack-form">
+        <div class="settings-avatar-row">
+          <div class="settings-avatar-preview">
+            <img id="modTeacherAvatar" class="teacher-avatar hidden" alt="Teacher avatar" />
+            <div id="modTeacherAvatarFallback" class="teacher-avatar-fallback lg">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6"></path></svg>
+            </div>
+          </div>
+          <div class="settings-avatar-actions">
+            <label class="btn btn-glass btn-sm file-label">
+              <span data-i18n="uploadPhoto">ជ្រើសរូបភាព</span>
+              <input type="file" id="modAvatarInput" accept="image/*" hidden />
+            </label>
+            <button type="button" id="modRemoveAvatarBtn" class="btn btn-soft-red btn-sm" data-i18n="removePhoto">លុបរូបភាព</button>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="modTeacherName" data-i18n="labelTeacherName">ឈ្មោះគ្រូបន្ទុកថ្នាក់</label>
+            <input type="text" id="modTeacherName" class="glass-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modTeacherRole" data-i18n="labelTeacherRole">តួនាទី</label>
+            <input type="text" id="modTeacherRole" class="glass-input" />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="modSchoolName" data-i18n="labelSchoolName">ឈ្មោះសាលារៀន</label>
+            <input type="text" id="modSchoolName" class="glass-input" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modClassRoom" data-i18n="labelClassRoom">ថ្នាក់ និងបន្ទប់</label>
+            <input type="text" id="modClassRoom" class="glass-input" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="modTerm" data-i18n="labelTerm">ឆ្នាំសិក្សា / ឆមាស</label>
+          <input type="text" id="modTerm" class="glass-input" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-glass" data-close-modal="profileModal" data-i18n="cancelBtn">បោះបង់</button>
+          <button type="submit" class="btn btn-emerald" data-i18n="saveProfile">រក្សាទុកព័ត៌មាន</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Attendance Note & Check-in Modal -->
+  <div id="noteModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="noteModalTitle">
+    <div class="modal-card glass-panel modal-sm">
+      <div class="modal-head">
+        <h3 id="noteModalTitle">កំណត់ចំណាំវត្តមាន</h3>
+        <button type="button" class="icon-btn" data-close-modal="noteModal" aria-label="Close">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
+      </div>
+      <form id="noteForm" class="stack-form">
+        <input type="hidden" id="noteStudentId" />
+        <p id="noteStudentMeta" class="card-desc"></p>
+        <div class="form-group">
+          <label class="form-label" for="noteStatusSelect" data-i18n="colStatus">ស្ថានភាព</label>
+          <select id="noteStatusSelect" class="glass-select full-width">
+            <option value="present" data-i18n="statusPresent">វត្តមាន</option>
+            <option value="absent" data-i18n="statusAbsent">អវត្តមាន</option>
+            <option value="permission" data-i18n="statusPermission">មានច្បាប់</option>
+            <option value="late" data-i18n="statusLate">មកយឺត</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="noteCheckinInput" data-i18n="colCheckin">ម៉ោងចូល</label>
+          <input type="text" id="noteCheckinInput" class="glass-input" placeholder="07:35 AM" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="noteTextInput" data-i18n="colNote">កំណត់ចំណាំ</label>
+          <textarea id="noteTextInput" class="glass-input" rows="3" placeholder="ឧ. ឈឺ, រវល់កម្មវិធីគ្រួសារ..." data-i18n-placeholder="notePlaceholder"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-glass" data-close-modal="noteModal" data-i18n="cancelBtn">បោះបង់</button>
+          <button type="submit" class="btn btn-emerald" data-i18n="saveBtn">រក្សាទុក</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card glass-panel modal-sm">
+      <div class="modal-head">
+        <h3 id="confirmTitle">បញ្ជាក់</h3>
+      </div>
+      <p id="confirmMessage" class="confirm-msg"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-glass" data-close-modal="confirmModal" data-i18n="cancelBtn">បោះបង់</button>
+        <button type="button" id="confirmActionBtn" class="btn btn-red" data-i18n="confirmBtn">យល់ព្រម</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offscreen High-Res Export & Print Sheet Container -->
+  <div id="reportRenderArea" class="report-render-area" aria-hidden="true"></div>
+
+  <!-- Loading Overlay for PDF/PNG export -->
+  <div id="exportLoading" class="export-loading hidden" role="status">
+    <div class="glass-panel loading-card">
+      <div class="spinner"></div>
+      <span id="exportLoadingText" data-i18n="exportPreparing">កំពុងរៀបចំឯកសារ...</span>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
